@@ -40,7 +40,8 @@ class MainActivity : AppCompatActivity() {
             var url = edtUrl.text.toString().trim()
             if (url.isNotEmpty()) {
                 if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                    url = "http://$url"
+                    //targetSdk 28부터 HTTP(cleartext)는 막혀 있어 https를 기본으로 붙인다
+                    url = "https://$url"
                 }
                 webView.loadUrl(url)
             }
