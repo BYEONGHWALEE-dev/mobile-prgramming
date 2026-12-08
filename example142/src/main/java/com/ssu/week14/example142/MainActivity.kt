@@ -16,6 +16,7 @@ import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -69,34 +70,42 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             override fun onResponse(call: Call, response: Response) {
-                if (!response.isSuccessful) {
-                    runOnUiThread {
-                        textViewWeather.text = "도시 정보를 찾을 수 없습니다."
-                        imageViewWeatherIcon.setImageDrawable(null)
+                //use로 응답을 닫고, 예상과 다른 JSON이 와도 OkHttp 스레드에서 앱이 죽지 않게 한다
+                response.use {
+                    if (!response.isSuccessful) {
+                        runOnUiThread {
+                            textViewWeather.text = "도시 정보를 찾을 수 없습니다."
+                            imageViewWeatherIcon.setImageDrawable(null)
+                        }
+                        return
                     }
-                    return
-                }
-                //응답 데이터가 성공적이면 JSON 파싱
-                response.body?.string()?.let {
-                    val json = JSONObject(it)
-                    val temp = json.getJSONObject("main").getDouble("temp")
-                    val weather = json.getJSONArray("weather").getJSONObject(0)
-                    val description = weather.getString("description")
-                    val iconCode = weather.getString("icon")
-                    val iconUrl = "https://openweathermap.org/img/wn/${iconCode}@2x.png"
-                    val currentTime = SimpleDateFormat(
-                        "yyyy-MM-dd HH:mm",
-                        Locale.getDefault()
-                    ).format(Date())
-                    runOnUiThread {
-                        textViewWeather.text = """
-       $city 현재 온도: $temp°C
-       날씨: $description
-                            조회 시각: $currentTime
-                            """.trimIndent()
-                        Glide.with(this@MainActivity)
-                            .load(iconUrl)
-                            .into(imageViewWeatherIcon)
+                    //응답 데이터가 성공적이면 JSON 파싱
+                    try {
+                        val json = JSONObject(response.body?.string() ?: "")
+                        val temp = json.getJSONObject("main").getDouble("temp")
+                        val weather = json.getJSONArray("weather").getJSONObject(0)
+                        val description = weather.getString("description")
+                        val iconCode = weather.getString("icon")
+                        val iconUrl = "https://openweathermap.org/img/wn/${iconCode}@2x.png"
+                        val currentTime = SimpleDateFormat(
+                            "yyyy-MM-dd HH:mm",
+                            Locale.getDefault()
+                        ).format(Date())
+                        runOnUiThread {
+                            textViewWeather.text = """
+           $city 현재 온도: $temp°C
+           날씨: $description
+                                조회 시각: $currentTime
+                                """.trimIndent()
+                            Glide.with(this@MainActivity)
+                                .load(iconUrl)
+                                .into(imageViewWeatherIcon)
+                        }
+                    } catch (e: JSONException) {
+                        runOnUiThread {
+                            textViewWeather.text = "날씨 응답을 해석하지 못했습니다: ${e.message}"
+                            imageViewWeatherIcon.setImageDrawable(null)
+                        }
                     }
                 }
             }
