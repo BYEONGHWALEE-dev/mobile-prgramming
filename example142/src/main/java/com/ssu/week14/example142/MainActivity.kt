@@ -73,8 +73,11 @@ class MainActivity : AppCompatActivity() {
                 //use로 응답을 닫고, 예상과 다른 JSON이 와도 OkHttp 스레드에서 앱이 죽지 않게 한다
                 response.use {
                     if (!response.isSuccessful) {
+                        //401은 도시가 아니라 키 문제라서 따로 알려 준다(새 키는 활성화까지 시간이 걸림)
+                        val message = if (response.code == 401) "API 키가 유효하지 않습니다. 키를 확인하세요."
+                        else "도시 정보를 찾을 수 없습니다."
                         runOnUiThread {
-                            textViewWeather.text = "도시 정보를 찾을 수 없습니다."
+                            textViewWeather.text = message
                             imageViewWeatherIcon.setImageDrawable(null)
                         }
                         return
