@@ -158,3 +158,41 @@ Kotlin 코드는 `src/main/java/com/ssu/week11/` 아래에 있습니다. 예제�
 - 9-3: `onNothingSelected`의 `TODO("Not yet implemented")`는 불리면 앱이 종료되므로 아무 일도 하지 않게 바꿨습니다.
 - 9-4: `×` 클릭 리스너가 bind 시점의 `position` 대신 `holder.bindingAdapterPosition`을 쓰게 했습니다. 빠르게 연속으로 지울 때 다른 행이 지워지거나 앱이 종료되는 것을 막습니다. `build.gradle.kts`에는 `androidx.recyclerview:recyclerview:1.3.2`를 직접 넣었습니다.
 - 공통: 원본처럼 액션바 없는 `Theme.Material3.DayNight.NoActionBar` 테마입니다. targetSdk 35에서는 화면이 상태바 아래까지 그려지므로(edge-to-edge) 교수님 코드의 `WindowInsets` 패딩 처리를 그대로 두었습니다.
+
+# 12주차 실습: 데이터 저장소 다루기
+
+교수님 예제 저장소 [tommyjade4ssu/mp2602](https://github.com/tommyjade4ssu/mp2602)의 `develop` 브랜치에 있는 `mp1001`~`mp1004`를 가져왔습니다. 실행 방법은 5주차와 같고, 실행 구성에서 `example101`~`example104`를 고르면 됩니다.
+
+Kotlin 코드는 `src/main/java/com/ssu/week12/` 아래에 있습니다. 10-4는 `MainActivity.kt` 말고도 `InsertActivity.kt`(가계부 작성), `DBHelper.kt`, `HouseKeeping.kt`, `RecyclerViewAdapter.kt`가 있습니다.
+
+| 모듈 | 예제 | 확인할 내용 |
+| --- | --- | --- |
+| `example101` | 10-1 공유 환경 설정으로 구구단 점수 관리 | 곱셈 문제의 답을 넣고 `정답확인하기`를 누르면 `맞았습니다`(OK)/`틀렸습니다`(NO)가 나오고 정답률(`75.00(3/4) %`)이 바뀝니다. 앱을 껐다 켜도 정답률이 이어지고, `다시시작하기`는 `gamefile`을 지워 0%로 돌립니다. |
+| `example102` | 10-2 내부 저장소로 일정 관리 | 날짜를 고르고 내용을 넣어 `저장하기`를 누르면 `/data/data/com.ssu.week12.example102/files/2025_12_25.txt`처럼 날짜별 파일이 생깁니다. 일정이 있는 날짜는 버튼이 `수정하기`, 없는 날짜는 `일정 없음` 힌트가 나옵니다. `삭제하기`는 원본처럼 모든 일정 파일을 지웁니다. 파일은 `View > Tool Windows > Device Explorer`에서 확인합니다. |
+| `example103` | 10-3 외부 저장소로 이미지 뷰어 | 앱 전용 외부 저장소 `MyFileStorage` 폴더의 `.jpg`·`.png`를 파일 이름순으로 보여 주고, `이전 그림`/`다음 그림`으로 넘깁니다(`1/6`). 이미지가 없으면 `이미지가 없습니다.` 토스트와 `0/0`이 나옵니다. 이미지 넣는 방법은 아래를 보세요. |
+| `example104` | 10-4 SQLite로 간단한 가계부 | `추가`로 작성 화면에 가서 날짜(`오늘`/`달력`), 수입/지출, 용도·금액·메모를 넣고 `저장`합니다. `목록`으로 돌아와 `검색`에서 기간을 고르면 그 기간의 내역이 `HKBook.db`에서 조회되어 목록으로 나옵니다. |
+
+## 예제 10-3 이미지 넣기
+
+이미지는 `/sdcard/Android/data/com.ssu.week12.example103/files/MyFileStorage/`에 넣습니다. 앱 전용 외부 저장소라 저장소 권한 없이 읽을 수 있습니다. 이 폴더는 앱을 한 번 실행해야 생깁니다.
+
+1. `example103`을 한 번 실행합니다(`이미지가 없습니다.`가 나오면 정상입니다).
+2. Device Explorer에서 위 폴더를 열고 오른쪽 클릭 `Upload...`로 이미지를 올리거나, 저장소 루트에서 아래 명령으로 11주차 고양이 그림 6장을 넣습니다.
+
+```bash
+D=/sdcard/Android/data/com.ssu.week12.example103/files/MyFileStorage
+adb shell mkdir -p $D
+i=1; for f in abyssinian angora bengal persian russianblue siamese; do adb push example91/src/main/res/drawable/$f.png $D/cat$i.png; i=$((i+1)); done
+```
+
+3. 앱을 완전히 닫았다가 다시 실행합니다. 목록은 화면을 처음 만들 때만 읽습니다.
+
+## 12주차 원본에서 바꾼 부분
+
+- 10-1: 정답 입력칸이 `inputType="text"`라 글자나 아주 큰 수를 넣으면 `toInt()`에서 앱이 종료됐습니다. `toIntOrNull()`로 바꿔 오답으로 처리합니다.
+- 10-2: `삭제하기` 뒤에도 지운 내용과 `수정하기` 버튼이 화면에 남았습니다. 삭제 직후 현재 날짜를 다시 읽어 `일정 없음`, `저장하기`로 돌립니다. 실습 안내 문구는 "원하는 날짜의 일정 삭제"지만 실행 결과 화면(`모든 일정을 삭제했습니다`)과 교수님 코드는 전체 삭제라 전체 삭제를 유지했습니다.
+- 10-3: `listFiles()`는 순서를 보장하지 않아 이미지 순서가 기기마다 달랐습니다. 파일 이름순으로 정렬합니다.
+- 10-4: 저장 토스트에 `show()`가 빠져 `저장되었습니다`가 보이지 않았습니다.
+- 10-4: 금액을 비운 채 `저장`하면 앱이 종료됐습니다. `금액을 입력하세요` 토스트를 띄우고 저장하지 않습니다.
+- 10-4: 값을 SQL 문자열에 직접 붙여 용도·메모에 작은따옴표(`'`)가 있으면 앱이 종료됐습니다. `?` 바인딩으로 바꿨습니다. `build.gradle.kts`에는 `androidx.recyclerview:recyclerview:1.3.2`를 직접 넣었습니다.
+- 공통: 원본처럼 액션바 없는 `Theme.Material3.DayNight.NoActionBar` 테마이고 이름만 `Theme.example10N`으로 바꿨습니다.
