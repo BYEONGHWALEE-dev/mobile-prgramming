@@ -85,7 +85,7 @@ class InsertActivity : AppCompatActivity() {
 
             val dbHelper = DBHelper(this)
             dbHelper.insert(houseKDT)
-            Toast.makeText(this.applicationContext, "저장되었습니다", Toast.LENGTH_SHORT)
+            Toast.makeText(this.applicationContext, "저장되었습니다", Toast.LENGTH_SHORT).show()
             purposeEditTxt.text.clear()
             moneyEditTxt.text.clear()
             contentEidtTxt.text.clear()
