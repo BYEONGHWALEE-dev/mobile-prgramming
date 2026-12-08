@@ -13,6 +13,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.bumptech.glide.Glide
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -61,7 +62,12 @@ class MainActivity : AppCompatActivity() {
     //날씨 정보를 API에서 가져오기
     private fun fetchWeather(city: String) {
         //OpenWeatherMap API의 URL 구성
-        val url = "https://api.openweathermap.org/data/2.5/weather?q=$city&appid=$apiKey&units=metric"
+        //도시 이름에 &·# 같은 문자가 있어도 쿼리가 깨지지 않도록 파라미터 단위로 인코딩한다
+        val url = "https://api.openweathermap.org/data/2.5/weather".toHttpUrl().newBuilder()
+            .addQueryParameter("q", city)
+            .addQueryParameter("appid", apiKey)
+            .addQueryParameter("units", "metric")
+            .build()
         val request = Request.Builder().url(url).build()        //HTTP 요청 객체 생성
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
