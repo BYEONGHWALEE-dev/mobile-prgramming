@@ -21,17 +21,18 @@ class DBHelper(context: Context): SQLiteOpenHelper(context,"HKBook.db",null,1) {
     }
     //가계부 데이터 1건 삽입
     fun insert(vo: HouseKeeping) {
+        //입력값을 SQL 문자열에 직접 넣으면 용도·메모의 작은따옴표(')가 문장을 깨뜨리므로 바인딩 인자로 넘김
         var sql = " INSERT INTO HKBook(CATEGORY,PURPOSE,DATE,MONEY,MEMO) " +
-                  " VALUES('${vo.category}','${vo.purpose}','${vo.date}',${vo.money},'${vo.memo}')"
+                  " VALUES(?,?,?,?,?)"
         var db = this.writableDatabase
-        db.execSQL(sql)
+        db.execSQL(sql, arrayOf<Any>(vo.category, vo.purpose, vo.date, vo.money, vo.memo))
     }
     //특정 날짜 범위에 해당하는 가계부 데이터 조회
     fun findTime(fromDate: String, toDate: String): ArrayList<HouseKeeping> {
         var sql = " SELECT SEQ, CATEGORY, PURPOSE, DATE, MONEY, MEMO FROM HKBook WHERE DATE BETWEEN " +
-                  " '${fromDate}' AND '${toDate}'"
+                  " ? AND ?"
         var db = this.writableDatabase
-        var result = db.rawQuery(sql, null)
+        var result = db.rawQuery(sql, arrayOf(fromDate, toDate))
         var list = ArrayList<HouseKeeping>()
         //결과 셋에서 각 행의 데이터를 읽어 리스트에 추가
         while (result.moveToNext()) {
