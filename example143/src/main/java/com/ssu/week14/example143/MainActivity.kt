@@ -15,6 +15,7 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 
@@ -125,12 +126,22 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             override fun onResponse(call: Call, response: Response) {
-                val json = response.body?.string()
+                val json = response.use { it.body?.string() }.orEmpty().trim()
+                //점수가 하나도 없으면 PHP가 null을, DB 오류면 JSON이 아닌 문구를 보내므로 파싱 전에 걸러 낸다
+                val text = when {
+                    !response.isSuccessful -> "최고 점수 조회 실패 (HTTP ${response.code})"
+                    json.isEmpty() || json == "null" -> "저장된 점수가 없습니다."
+                    else -> try {
+                        val obj = JSONObject(json)
+                        val player = obj.getString("player_name")
+                        val attempts = obj.getInt("attempts")
+                        "최고 점수: $player - ${attempts}회"
+                    } catch (e: JSONException) {
+                        "서버 응답 오류: $json"
+                    }
+                }
                 runOnUiThread {
-                    val obj = JSONObject(json)
-                    val player = obj.getString("player_name")
-                    val attempts = obj.getInt("attempts")
-                    tvResult.text = "최고 점수: $player - ${attempts}회"
+                    tvResult.text = text
                 }
             }
         })
