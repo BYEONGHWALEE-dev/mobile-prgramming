@@ -101,6 +101,8 @@ class MainActivity : AppCompatActivity() {
                             Locale.getDefault()
                         ).format(Date())
                         runOnUiThread {
+                            //응답 전에 화면을 닫았으면 Glide가 파괴된 액티비티로 로드하다 예외를 던진다
+                            if (isDestroyed) return@runOnUiThread
                             textViewWeather.text = """
                                 $city 현재 온도: $temp°C
                                 날씨: $description
