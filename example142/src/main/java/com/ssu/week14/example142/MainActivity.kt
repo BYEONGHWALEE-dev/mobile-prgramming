@@ -102,8 +102,8 @@ class MainActivity : AppCompatActivity() {
                         ).format(Date())
                         runOnUiThread {
                             textViewWeather.text = """
-           $city 현재 온도: $temp°C
-           날씨: $description
+                                $city 현재 온도: $temp°C
+                                날씨: $description
                                 조회 시각: $currentTime
                                 """.trimIndent()
                             Glide.with(this@MainActivity)
