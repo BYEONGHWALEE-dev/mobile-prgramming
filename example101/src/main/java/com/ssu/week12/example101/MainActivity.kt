@@ -62,7 +62,8 @@ class MainActivity : AppCompatActivity() {
             totalCount += 1                   //문제 수 추가
             val answer = etAnswer.text.toString()
             //정답 판별
-            if (answer.isNotEmpty() && answer.toInt() == result) {
+            //숫자가 아니거나 Int 범위를 넘는 입력은 toInt()가 예외를 던지므로 오답으로 처리
+            if (answer.toIntOrNull() == result) {
                 Toast.makeText(applicationContext, "맞았습니다", Toast.LENGTH_SHORT).show()
                 correctCount += 1
                 ivBackground.setImageResource(R.drawable.bg_ok)
