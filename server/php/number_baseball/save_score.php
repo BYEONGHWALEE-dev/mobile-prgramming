@@ -1,8 +1,9 @@
 <?php
-$host = "localhost";
-$user = "root";
-$pass = "12345";
-$dbname = "number_baseball";
+//PC마다 MySQL 계정이 달라 환경 변수(DB_HOST 등)로 덮어쓸 수 있게 하고, 없으면 실습 기본값을 쓴다
+$host = getenv("DB_HOST") !== false ? getenv("DB_HOST") : "localhost";
+$user = getenv("DB_USER") !== false ? getenv("DB_USER") : "root";
+$pass = getenv("DB_PASS") !== false ? getenv("DB_PASS") : "12345";
+$dbname = getenv("DB_NAME") !== false ? getenv("DB_NAME") : "number_baseball";
 $conn = new mysqli($host, $user, $pass, $dbname);
 if ($conn->connect_error) {
     die("DB 연결 실패: " . $conn->connect_error);
