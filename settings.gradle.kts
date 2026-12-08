@@ -46,5 +46,9 @@ include(
     ":example91",
     ":example92",
     ":example93",
-    ":example94"
+    ":example94",
+    ":example101",
+    ":example102",
+    ":example103",
+    ":example104"
 )
