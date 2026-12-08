@@ -14,6 +14,7 @@ import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 
@@ -79,17 +80,30 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 override fun onResponse(call: Call, response: Response) {
-                    val json = response.body?.string()
-                    val obj = JSONObject(json)
-                    //JSON 데이터 추출
-                    val msg = obj.getString("message")
-                    val attempts = obj.getInt("attempts")
-                    val correct = obj.getBoolean("correct")
-                    //UI 업데이트(메인 스레드)
-                    runOnUiThread {
-                        tvStatus.text = "결과: $msg (${attempts}회 시도)"
-                        if (correct) { Toast.makeText(this@MainActivity, "정답입니다!",
-                            Toast.LENGTH_LONG).show()
+                    val json = response.use { it.body?.string() }.orEmpty()
+                    //int 범위를 넘는 숫자 등은 서버가 400과 message 없는 오류 JSON을 보내므로 먼저 걸러 낸다
+                    if (!response.isSuccessful) {
+                        runOnUiThread {
+                            tvStatus.text = "요청 오류 (HTTP ${response.code}): 1~100 사이 숫자를 입력하세요."
+                        }
+                        return
+                    }
+                    try {
+                        val obj = JSONObject(json)
+                        //JSON 데이터 추출
+                        val msg = obj.getString("message")
+                        val attempts = obj.getInt("attempts")
+                        val correct = obj.getBoolean("correct")
+                        //UI 업데이트(메인 스레드)
+                        runOnUiThread {
+                            tvStatus.text = "결과: $msg (${attempts}회 시도)"
+                            if (correct) { Toast.makeText(this@MainActivity, "정답입니다!",
+                                Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    } catch (e: JSONException) {
+                        runOnUiThread {
+                            tvStatus.text = "서버 응답 오류: $json"
                         }
                     }
                 }
