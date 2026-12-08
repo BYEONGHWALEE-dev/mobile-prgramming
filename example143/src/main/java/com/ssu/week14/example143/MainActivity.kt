@@ -107,8 +107,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             override fun onResponse(call: Call, response: Response) {
+                //PHP는 DB 오류도 200으로 응답하므로 본문의 성공 문구까지 확인한다
+                val body = response.use { it.body?.string() }.orEmpty().trim()
+                val saved = response.isSuccessful && body.contains("성공")
                 runOnUiThread {
-                    Toast.makeText(this@MainActivity,"점수 전송 완료!",Toast.LENGTH_SHORT).show()
+                    val msg = if (saved) "점수 전송 완료!" else "점수 저장 실패: $body"
+                    Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
                 }
             }
         })
