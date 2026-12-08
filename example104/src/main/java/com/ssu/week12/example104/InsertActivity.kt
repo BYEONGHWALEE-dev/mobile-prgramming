@@ -73,13 +73,19 @@ class InsertActivity : AppCompatActivity() {
         //추가 버튼 클릭 시 DB에 데이터 저장
         InsertAddBtn.setOnClickListener {
             DateString = dateTxt.text.toString()
+            //금액이 비었거나 Int 범위를 넘으면 toInt()가 예외를 던져 앱이 종료되므로 저장 전에 막음
+            val money = moneyEditTxt.text.toString().toIntOrNull()
+            if (money == null) {
+                Toast.makeText(this.applicationContext, "금액을 입력하세요", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
 
             val houseKDT = HouseKeeping(
                 0,
                 cateResult,
                 purposeEditTxt.text.toString().trim(),
                 DateString,
-                moneyEditTxt.text.toString().toInt(),
+                money,
                 contentEidtTxt.text.toString().trim()
             )
 
