@@ -39,7 +39,9 @@ class MainActivity : AppCompatActivity() {
         val picturesDir = getExternalFilesDir("MyFileStorage")
         //jpg 또는 png 파일만 필터링하여 배열에 저장
         imageFiles = picturesDir?.listFiles { file -> file.name.endsWith(".jpg") ||
-                file.name.endsWith(".png") } ?: emptyArray()
+                file.name.endsWith(".png") }
+            //listFiles()는 순서를 보장하지 않으므로 파일 이름순으로 정렬해 넘기는 순서를 고정
+            ?.sortedBy { it.name }?.toTypedArray() ?: emptyArray()
         //이미지가 없을 경우 메시지 출력 후 종료
         if (imageFiles.isEmpty()) {
             Toast.makeText(this, "이미지가 없습니다.", Toast.LENGTH_SHORT).show()
