@@ -77,6 +77,8 @@ class MainActivity : AppCompatActivity() {
                     file.delete()
                 }
             }
+            //지운 파일 내용이 화면에 남아 '수정하기'로 다시 저장되지 않도록 현재 날짜를 다시 읽음
+            editText.setText(readDiary(fileName))
             Toast.makeText(this, "모든 일정 파일이 삭제되었습니다", Toast.LENGTH_SHORT).show()
         }
     }
