@@ -158,3 +158,63 @@ Kotlin 코드는 `src/main/java/com/ssu/week11/` 아래에 있습니다. 예제�
 - 9-3: `onNothingSelected`의 `TODO("Not yet implemented")`는 불리면 앱이 종료되므로 아무 일도 하지 않게 바꿨습니다.
 - 9-4: `×` 클릭 리스너가 bind 시점의 `position` 대신 `holder.bindingAdapterPosition`을 쓰게 했습니다. 빠르게 연속으로 지울 때 다른 행이 지워지거나 앱이 종료되는 것을 막습니다. `build.gradle.kts`에는 `androidx.recyclerview:recyclerview:1.3.2`를 직접 넣었습니다.
 - 공통: 원본처럼 액션바 없는 `Theme.Material3.DayNight.NoActionBar` 테마입니다. targetSdk 35에서는 화면이 상태바 아래까지 그려지므로(edge-to-edge) 교수님 코드의 `WindowInsets` 패딩 처리를 그대로 두었습니다.
+
+# 14주차 실습: 웹 서버 연동 다루기
+
+교수님 예제 저장소 [tommyjade4ssu/mp2602](https://github.com/tommyjade4ssu/mp2602)의 `develop` 브랜치에 있는 `mp1401`~`mp1404`와 서버 코드(`mp1403/php`, `mp1404/game`)를 가져왔습니다. 앱 실행 방법은 5주차와 같고, 실행 구성에서 `example141`~`example144`를 고르면 됩니다. 14-3, 14-4는 앱보다 서버를 먼저 띄워야 합니다.
+
+Kotlin 코드는 `src/main/java/com/ssu/week14/` 아래에 있고, 서버 코드는 `server/` 아래에 있습니다.
+
+| 모듈 | 예제 | 확인할 내용 |
+| --- | --- | --- |
+| `example141` | 14-1 웹 뷰 | 주소창에 `www.naver.com`을 넣고 이동(▶) 버튼을 누르면 앱 안 웹 뷰에 페이지가 열립니다. 링크를 몇 번 누른 뒤 ◀/▶ 버튼이나 기기 뒤로 가기로 방문 기록을 오갑니다. |
+| `example142` | 14-2 OkHttp + OpenWeatherMap | `Seoul`을 넣고 `날씨 조회하기`를 누르면 현재 온도·날씨 설명·조회 시각과 날씨 아이콘이 나옵니다. 없는 도시(`abcxyz`)는 `도시 정보를 찾을 수 없습니다.`가 나옵니다. API 키가 필요합니다. |
+| `example143` | 14-3 PHP 서버와 숫자 야구 | 이름을 넣고 3자리 숫자를 맞힙니다(`1 스트라이크, 1 볼`, `아웃!`). `3 스트라이크!`면 이름과 시도 횟수가 `save_score.php`로 저장되고 `점수 전송 완료!` 토스트가 뜹니다. `최고 점수 확인`은 `최고 점수: 이름 - N회`를 보여 줍니다. |
+| `example144` | 14-4 Spring Boot 서버와 숫자 맞히기 | `게임 시작`을 누르면 서버 안내 문구가 나오고, 1~100 숫자를 넣고 `확인`을 누르면 `결과: Up! (1회 시도)`처럼 나옵니다. 정답이면 `정답입니다!` 토스트가 뜹니다. |
+
+## 키와 서버 주소 설정
+
+API 키와 서버 주소는 커밋하지 않도록 `local.properties`(gitignore 대상)에서 읽어 `BuildConfig`에 넣습니다. 값을 바꾼 뒤에는 Gradle Sync 후 다시 실행합니다.
+
+```properties
+# 14-2: https://openweathermap.org 에서 발급한 키. 비어 있으면 조회 시 키를 넣으라는 토스트가 뜹니다.
+OPENWEATHER_API_KEY=<발급받은 키>
+# 14-3, 14-4: 생략하면 에뮬레이터에서 PC를 가리키는 10.0.2.2를 씁니다.
+# 실제 폰은 PC와 같은 Wi-Fi에서 PC의 IP를 적습니다(예: http://192.168.0.2:8000/number_baseball/).
+BASEBALL_SERVER_URL=http://10.0.2.2:8000/number_baseball/
+GAME_SERVER_URL=http://10.0.2.2:8080/game/
+```
+
+새로 발급한 OpenWeatherMap 키는 활성화까지 시간이 걸려, 그동안은 `API 키가 유효하지 않습니다.`가 나올 수 있습니다.
+
+## 14-3 PHP 서버 실행
+
+교수님 실습은 WSL의 Apache+PHP+MariaDB를 썼지만, PHP 내장 서버로도 같은 주소로 띄울 수 있습니다. PHP에는 `mysqli` 확장이 있어야 합니다(Homebrew `php`에 포함).
+
+```bash
+brew install php                                               # PHP가 없을 때만
+mysql -u root -p < server/php/number_baseball/create_table.sql # DB와 scores 테이블 생성(처음 한 번)
+DB_PASS='<MySQL root 비밀번호>' php -S 0.0.0.0:8000 -t server/php
+```
+
+DB 접속 정보는 환경 변수 `DB_HOST`·`DB_USER`·`DB_PASS`·`DB_NAME`으로 바꿀 수 있고, 없으면 교수님 값(`localhost`, `root`, `12345`, `number_baseball`)을 씁니다. 브라우저에서 `http://localhost:8000/number_baseball/phpinfo.php`로 PHP와 mysqli를, `http://localhost:8000/number_baseball/get_high_score.php`로 응답 JSON을 확인할 수 있습니다.
+
+## 14-4 Spring Boot 서버 실행
+
+JDK 17 이상이 필요하고, Gradle은 wrapper가 내려받습니다.
+
+```bash
+cd server/springboot-game
+./gradlew bootRun        # 8080 포트, 종료는 Ctrl+C
+```
+
+브라우저에서 `http://localhost:8080/`을 열면 같은 API를 쓰는 웹 게임 화면이 나옵니다. `curl http://localhost:8080/game/start`, `curl "http://localhost:8080/game/guess?number=50"`으로 응답을 확인할 수 있습니다.
+
+## 교수님 코드와 다른 점
+
+- 공통: 서버 주소를 소스에 적는 대신 `local.properties`의 `BASEBALL_SERVER_URL`·`GAME_SERVER_URL`을 쓰고, 기본값은 에뮬레이터용 `10.0.2.2`입니다. 14-2의 `apiKey`도 `OPENWEATHER_API_KEY`에서 읽습니다. OkHttp(4.12.0)와 Glide(4.16.0)는 버전 카탈로그 없이 좌표로 넣었습니다.
+- 14-1: 스킴 없이 입력한 주소에 `http://`를 붙여 HTTP 차단 오류 페이지(`ERR_CLEARTEXT_NOT_PERMITTED`)가 떴습니다. `https://`를 붙입니다.
+- 14-2: 응답 JSON 파싱 실패, 응답 전에 화면을 닫은 뒤의 Glide 로드에서 앱이 종료되던 것을 막았습니다. 401(키 오류)은 따로 안내하고, 도시 이름은 쿼리 파라미터로 인코딩하며, `조회 시각` 줄이 밀려 보이던 들여쓰기를 맞췄습니다.
+- 14-3: 점수가 하나도 없을 때(`null`)나 서버 오류 문구가 올 때 `최고 점수 확인`에서 앱이 종료됐습니다. 이제 `저장된 점수가 없습니다.` 또는 받은 문구를 보여 줍니다. 서버가 저장에 실패해도 `점수 전송 완료!`가 뜨던 것은 `점수 저장 성공!` 응답일 때만 뜨게 했습니다.
+- 14-4: 큰 숫자(예: `99999999999`)를 보내면 서버의 400 오류 JSON에 `message`가 없어 앱이 종료됐습니다. 오류 상태를 화면에 보여 줍니다.
+- 서버: `save_score.php`는 작은따옴표가 든 이름에서 SQL이 깨지던 것을 prepared statement로 고쳤고, 두 PHP 파일의 DB 접속 정보를 환경 변수로 덮어쓸 수 있게 했습니다. Spring Boot 서버는 그대로이고, `gradlew`에 실행 권한만 붙였습니다.
