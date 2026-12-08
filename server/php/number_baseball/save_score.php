@@ -13,12 +13,16 @@ $player = $_POST['player'] ?? '';
 $attempts = $_POST['attempts'] ?? '';
 //두 값이 모두 존재하는 경우만 DB에 저장
 if($player && $attempts){
-    $sql = "INSERT INTO scores (player_name, attempts) VALUES ('$player', '$attempts')";
-    if ($conn->query($sql) === TRUE) {
+    //이름에 작은따옴표가 들어가도 SQL이 깨지지 않도록 값을 바인딩한다
+    $stmt = $conn->prepare("INSERT INTO scores (player_name, attempts) VALUES (?, ?)");
+    $attempts = (int)$attempts;
+    $stmt->bind_param("si", $player, $attempts);
+    if ($stmt->execute()) {
         echo "점수 저장 성공!";
     } else {
-     echo "오류: " . $conn->error;
+     echo "오류: " . $stmt->error;
     }
+    $stmt->close();
 } else {
     echo "데이터 부족";
 }
